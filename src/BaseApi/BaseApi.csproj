@@ -28,7 +28,7 @@
     <PackageReference Include="AspNetCore.HealthChecks.UI" Version="9.0.0" />
     <PackageReference Include="AspNetCore.HealthChecks.UI.Client" Version="9.0.0" />
     <PackageReference Include="AspNetCore.HealthChecks.UI.InMemory.Storage" Version="9.0.0" />
-    <PackageReference Include="AutoMapper" Version="16.1.1" />
+    <PackageReference Include="AutoMapper" Version="17.0.0" />
     <PackageReference Include="Consul" Version="1.8.0" />
     <PackageReference Include="Duende.IdentityServer.AspNetIdentity" Version="7.4.6" />
     <PackageReference Include="Duende.IdentityServer.EntityFramework" Version="7.4.6" />
