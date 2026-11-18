@@ -1,0 +1,59 @@
+# Vector pipeline for the Docker Compose stack (aram-api + seq + vector).
+#
+# Mounted into the vector container as /etc/vector/vector.toml. The API writes
+# compact CLEF JSON to the shared aram-logs volume; Vector tails it and posts
+# each event to Seq's raw ingestion endpoint.
+#
+# For a native/local run (API and Seq on the host) use monitoring/vector.local.toml.
+
+data_dir = "/var/lib/vector"
+
+[api]
+enabled = true
+address = "0.0.0.0:8686"
+
+[sources.aram_logs]
+type = "file"
+include = ["/var/log/aram/*.log"]
+read_from = "beginning"
+max_line_bytes = 65536
+
+[transforms.aram_events]
+type = "remap"
+inputs = ["aram_logs"]
+source = '''
+raw = .message
+parsed = parse_json(raw) ?? {}
+if !is_object(parsed) {
+  parsed = {}
+}
+if !exists(parsed."@t") {
+  parsed."@t" = now()
+}
+if !exists(parsed."@m") && !exists(parsed."@mt") {
+  parsed."@m" = to_string(raw) ?? ""
+}
+if !exists(parsed."@l") {
+  parsed."@l" = "Information"
+}
+parsed.application = "aram-api"
+parsed.ingested_by = "vector"
+. = parsed
+'''
+
+[sinks.seq]
+type = "http"
+inputs = ["aram_events"]
+uri = "http://seq:5341/api/events/raw?clef"
+method = "post"
+encoding.codec = "json"
+framing.method = "newline_delimited"
+request.headers.Content-Type = "application/vnd.serilog.clef"
+batch.max_events = 500
+batch.timeout_secs = 2
+healthcheck.enabled = false
+
+[sinks.stdout]
+type = "console"
+inputs = ["aram_events"]
+encoding.codec = "json"

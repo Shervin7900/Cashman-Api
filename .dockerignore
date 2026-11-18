@@ -1,0 +1,11 @@
+**/bin
+**/obj
+**/.vs
+**/*.user
+**/TestResults
+logs
+vector-data
+.git
+.gitignore
+README.md
+**/*.jwk

@@ -1,0 +1,42 @@
+# Build output
+bin/
+obj/
+artifacts/
+TestResults/
+*.nupkg
+*.snupkg
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Runtime data
+logs/
+vector-data/*
+!vector-data/.gitkeep
+
+# Secrets and local configuration
+*.jwk
+*.pfx
+*.snk
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+
+# Test output
+coverage*.json
+coverage*.xml
+coverage*.info
+*.trx

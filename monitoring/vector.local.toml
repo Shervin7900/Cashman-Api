@@ -1,0 +1,60 @@
+# Vector pipeline for running Vector natively against a local Aram API.
+#
+# Run from the repository root after `docker compose up -d seq` and
+# `dotnet run --project src/Aram.Api`:
+#
+#   vector --config monitoring/vector.local.toml
+#
+# Data (file checkpoints) is kept in ./vector-data.
+
+data_dir = "./vector-data"
+
+[api]
+enabled = true
+address = "127.0.0.1:8686"
+
+[sources.aram_logs]
+type = "file"
+include = ["./src/Aram.Api/logs/*.log"]
+read_from = "beginning"
+max_line_bytes = 65536
+
+[transforms.aram_events]
+type = "remap"
+inputs = ["aram_logs"]
+source = '''
+raw = .message
+parsed = parse_json(raw) ?? {}
+if !is_object(parsed) {
+  parsed = {}
+}
+if !exists(parsed."@t") {
+  parsed."@t" = now()
+}
+if !exists(parsed."@m") && !exists(parsed."@mt") {
+  parsed."@m" = to_string(raw) ?? ""
+}
+if !exists(parsed."@l") {
+  parsed."@l" = "Information"
+}
+parsed.application = "aram-api"
+parsed.ingested_by = "vector"
+. = parsed
+'''
+
+[sinks.seq]
+type = "http"
+inputs = ["aram_events"]
+uri = "http://localhost:5341/api/events/raw?clef"
+method = "post"
+encoding.codec = "json"
+framing.method = "newline_delimited"
+request.headers.Content-Type = "application/vnd.serilog.clef"
+batch.max_events = 500
+batch.timeout_secs = 2
+healthcheck.enabled = false
+
+[sinks.stdout]
+type = "console"
+inputs = ["aram_events"]
+encoding.codec = "json"

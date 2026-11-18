@@ -1,0 +1,25 @@
+* text=auto
+
+*.cs text
+*.csproj text
+*.sln text eol=crlf
+*.props text
+*.targets text
+*.json text
+*.md text
+*.yml text
+*.yaml text
+*.toml text
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+Dockerfile text eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.nupkg binary

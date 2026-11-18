@@ -1,0 +1,64 @@
+# Aram API observability stack.
+#
+# Full local stack:        docker compose up --build
+# Seq only (host-run API): docker compose up -d seq
+# Seq UI:                  http://localhost:5341
+# Vector API:              http://localhost:8686
+# Aram API (container):    http://localhost:6100/swagger
+
+name: aram
+
+services:
+  aram-api:
+    image: ${ARAM_IMAGE:-aram-api:local}
+    build:
+      context: .
+      dockerfile: src/Aram.Api/Dockerfile
+    container_name: aram-api
+    depends_on:
+      - seq
+      - vector
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: InMemory
+      ConnectionStrings__Redis: InMemory
+      ConnectionStrings__Mongo: InMemory
+      # Vector owns the Seq path in this stack; disable the direct sink to avoid duplicates.
+      Monitoring__Seq__Enabled: "false"
+      Monitoring__File__Directory: /var/log/aram
+      Monitoring__ConsoleJson: "true"
+    ports:
+      - "6100:8080"
+    volumes:
+      - aram-logs:/var/log/aram
+    restart: unless-stopped
+
+  seq:
+    image: datalust/seq:latest
+    container_name: aram-seq
+    environment:
+      ACCEPT_EULA: "Y"
+    ports:
+      - "5341:80"
+    volumes:
+      - seq-data:/data
+    restart: unless-stopped
+
+  vector:
+    image: timberio/vector:latest-alpine
+    container_name: aram-vector
+    depends_on:
+      - seq
+    volumes:
+      - ./monitoring/vector.toml:/etc/vector/vector.toml:ro
+      - aram-logs:/var/log/aram:ro
+      - vector-data:/var/lib/vector
+    ports:
+      - "8686:8686"
+    restart: unless-stopped
+
+volumes:
+  seq-data:
+  aram-logs:
+  vector-data:
