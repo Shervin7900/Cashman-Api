@@ -991,8 +991,11 @@ sure the GHCR package allows the repository to publish it.
 
 * NuGet packages (minor and patch updates grouped; major updates stay separate),
 * GitHub Actions used by the workflow,
-* Docker images in `docker-compose.yml`,
 * the .NET base image in `src/Aram.Api/Dockerfile`.
+
+Compose services pin `latest` images (`seq`, `vector`), so there is no Docker update
+entry for the repository root — Dependabot requires a Dockerfile or Kubernetes
+manifest in the configured directory.
 
 ## Response DTO reference
 
