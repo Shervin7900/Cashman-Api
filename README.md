@@ -987,7 +987,19 @@ sure the GHCR package allows the repository to publish it.
 
 ### Dependabot
 
-`.github/dependabot.yml` opens weekly grouped pull requests for:
+Version updates are currently **disabled**: the policy is kept as
+`.github/dependabot.yml.disabled`, which Dependabot ignores.
+
+To enable or disable it yourself:
+
+1. Open **Actions → Dependabot Toggle → Run workflow** on `main`.
+2. Choose `enabled` or `disabled`, then run the workflow.
+
+The workflow renames the file between `dependabot.yml` and
+`dependabot.yml.disabled` and commits the change. Dependabot security alerts and
+security updates are separate repository settings and are not affected.
+
+When enabled, `.github/dependabot.yml` opens weekly grouped pull requests for:
 
 * NuGet packages (minor and patch updates grouped; major updates stay separate),
 * GitHub Actions used by the workflow,
@@ -1421,7 +1433,8 @@ aram-api/
   docker-compose.yml    Aram API + Seq + Vector
   .github/
     workflows/ci-cd.yml build -> test -> staging pipeline
-    dependabot.yml      NuGet, Actions and Docker update policy
+    workflows/dependabot-toggle.yml enable/disable Dependabot from the Actions UI
+    dependabot.yml.disabled          NuGet, Actions and Docker update policy (disabled)
   monitoring/
     vector.toml         file -> CLEF -> Seq pipeline (Docker)
     vector.local.toml   same pipeline for a native Vector run

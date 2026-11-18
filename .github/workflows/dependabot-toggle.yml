@@ -1,0 +1,56 @@
+name: Dependabot Toggle
+
+on:
+  workflow_dispatch:
+    inputs:
+      state:
+        description: "Dependabot version updates"
+        type: choice
+        required: true
+        default: disabled
+        options:
+          - enabled
+          - disabled
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependabot-toggle
+  cancel-in-progress: false
+
+jobs:
+  toggle:
+    name: Toggle Dependabot
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Apply state
+        env:
+          STATE: ${{ inputs.state }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ "$STATE" = "enabled" ]; then
+            if [ -f .github/dependabot.yml ]; then
+              echo "Dependabot is already enabled."
+              exit 0
+            fi
+            git mv .github/dependabot.yml.disabled .github/dependabot.yml
+            message="ci: enable Dependabot"
+          else
+            if [ -f .github/dependabot.yml.disabled ]; then
+              echo "Dependabot is already disabled."
+              exit 0
+            fi
+            git mv .github/dependabot.yml .github/dependabot.yml.disabled
+            message="ci: disable Dependabot"
+          fi
+
+          git commit -m "$message"
+          git push origin HEAD:main
