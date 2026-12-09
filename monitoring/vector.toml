@@ -1,7 +1,7 @@
 # Vector pipeline for the Docker Compose stack (cashman-api + seq + vector).
 #
 # Mounted into the vector container as /etc/vector/vector.toml. The API writes
-# compact CLEF JSON to the shared aram-logs volume; Vector tails it and posts
+# compact CLEF JSON to the shared cashman-logs volume; Vector tails it and posts
 # each event to Seq's raw ingestion endpoint.
 #
 # For a native/local run (API and Seq on the host) use monitoring/vector.local.toml.
@@ -12,15 +12,15 @@ data_dir = "/var/lib/vector"
 enabled = true
 address = "0.0.0.0:8686"
 
-[sources.aram_logs]
+[sources.cashman_logs]
 type = "file"
-include = ["/var/log/aram/*.log"]
+include = ["/var/log/cashman/*.log"]
 read_from = "beginning"
 max_line_bytes = 65536
 
-[transforms.aram_events]
+[transforms.cashman_events]
 type = "remap"
-inputs = ["aram_logs"]
+inputs = ["cashman_logs"]
 source = '''
 raw = .message
 parsed = parse_json(raw) ?? {}
@@ -43,7 +43,7 @@ parsed.ingested_by = "vector"
 
 [sinks.seq]
 type = "http"
-inputs = ["aram_events"]
+inputs = ["cashman_events"]
 uri = "http://seq:5341/api/events/raw?clef"
 method = "post"
 encoding.codec = "json"
@@ -55,5 +55,5 @@ healthcheck.enabled = false
 
 [sinks.stdout]
 type = "console"
-inputs = ["aram_events"]
+inputs = ["cashman_events"]
 encoding.codec = "json"

@@ -1,6 +1,6 @@
-# Aram API — Android Developer Guide
+# Cashman API — Android Developer Guide
 
-This document is the integration guide for an Android app that consumes the Aram
+This document is the integration guide for an Android app that consumes the Cashman
 personal-finance API. It explains every part of the repository, the wire format, the
 authentication flow, and all 43 HTTP endpoints with their request DTOs, response DTOs
 and every DTO property (name, type and whether it is nullable).
@@ -36,18 +36,18 @@ integration tests and the local observability/CI scaffolding.
 
 | Path | What it is | Relevance to Android |
 | --- | --- | --- |
-| `src/Aram.Api` | The product API. Contains all `/api/*` endpoints, DTOs, domain entities, services and the Aram database. | This is the service you call. |
+| `src/Cashman.Api` | The product API. Contains all `/api/*` endpoints, DTOs, domain entities, services and the Cashman database. | This is the service you call. |
 | `src/BaseApi` | Vendored base backend: ASP.NET Identity, IdentityServer, EF Core plumbing, health checks, Prometheus metrics, exception/performance/logging middleware and the `Result` envelope. | Supplies the user store, middleware and response envelope. Do not call its IdentityServer/OIDC routes; use `/api/auth/*`. |
-| `tests/Aram.Api.Tests` | Five end-to-end integration tests using `WebApplicationFactory` and the in-memory database. | Confirms the documented flows work; no client code needed. |
+| `tests/Cashman.Api.Tests` | Five end-to-end integration tests using `WebApplicationFactory` and the in-memory database. | Confirms the documented flows work; no client code needed. |
 | `monitoring/` | Vector and Seq configuration. | Server-side logging only. |
 | `docker-compose.yml` | Runs the API, Seq and Vector locally; API is published on port `6100`. | Useful for an emulator-friendly local backend. |
-| `src/Aram.Api/Dockerfile` | Multi-stage image build for the API. | Used by CI/CD and Docker Compose. |
+| `src/Cashman.Api/Dockerfile` | Multi-stage image build for the API. | Used by CI/CD and Docker Compose. |
 | `builder.sh` | Local/CI commands: `restore`, `build`, `test`, `publish`, `docker`, `all`. | Not part of the Android app. |
 | `.github/` | CI/CD workflow, Dependabot policy and the Dependabot on/off workflow. | Not part of the Android app. |
 | `README.md` | Backend and operations documentation. | Reference for server behavior. |
 | `aria-readme.md` | This Android integration guide. | Start here. |
 
-### Services inside `Aram.Api`
+### Services inside `Cashman.Api`
 
 | Area | Responsibility |
 | --- | --- |
@@ -71,9 +71,9 @@ Android app (Retrofit / OkHttp)
         |
         |  HTTPS + JSON (camelCase) + Authorization: Bearer <JWT>
         v
-Aram.Api  (ASP.NET Core / FastEndpoints)
+Cashman.Api  (ASP.NET Core / FastEndpoints)
   |
-  |-- /api/auth/*        -> ASP.NET Identity (ApplicationUser) + Aram JWT
+  |-- /api/auth/*        -> ASP.NET Identity (ApplicationUser) + Cashman JWT
   |-- /api/profile/*     -> profile, accounts, CSV export
   |-- /api/categories    -> seeded category catalog
   |-- /api/transactions  -> ledger + budget notification side effects
@@ -84,7 +84,7 @@ Aram.Api  (ASP.NET Core / FastEndpoints)
   |-- /api/settings      -> preferences, currencies, conversion
   |-- /api/sync/*        -> offline push/pull
   |
-  |-- AramDbContext (EF Core)
+  |-- CashmanDbContext (EF Core)
   |     InMemory in development; SQL Server when configured
   |
   +-- BaseApi infrastructure
@@ -101,15 +101,15 @@ Aram.Api  (ASP.NET Core / FastEndpoints)
 5. Authentication validates the bearer JWT; authorization requires a signed-in user for every
    route except the four public auth routes and `GET /api/health`.
 6. FastEndpoints binds and validates the request (FluentValidation).
-7. The feature slice talks to `AramDbContext` and the domain services.
+7. The feature slice talks to `CashmanDbContext` and the domain services.
 8. The response is written as `Result<T>` (except CSV export and health).
 
 ### Main domain entities
 
 | Entity | Meaning | Key relationships |
 | --- | --- | --- |
-| `ApplicationUser` | ASP.NET Identity user (email/password). | One Aram profile. |
-| `AramUserProfile` | Display name, initials, home currency, language, appearance, quiet hours, sync stamp. | Belongs to one user; owns all Aram data. |
+| `ApplicationUser` | ASP.NET Identity user (email/password). | One Cashman profile. |
+| `CashmanUserProfile` | Display name, initials, home currency, language, appearance, quiet hours, sync stamp. | Belongs to one user; owns all Cashman data. |
 | `Account` | Cash/card/auto-pay money account. | Optional reference on transactions. New users get Cash (default), Card and Auto-pay. |
 | `Category` | Seeded expense/income category. | Referenced by transactions and budgets. |
 | `Transaction` | Expense or income entry. | Belongs to one user, one category, optionally one account. |
@@ -156,7 +156,7 @@ BaseApi IdentityServer/OIDC routes (`/connect/*`), `/health-ui`, `/health/live`,
 
 | Environment | Base URL | Notes |
 | --- | --- | --- |
-| Local `dotnet run --project src/Aram.Api` | `http://localhost:6100/` | Development profile. |
+| Local `dotnet run --project src/Cashman.Api` | `http://localhost:6100/` | Development profile. |
 | Local Docker Compose | `http://localhost:6100/` | Container port `8080` is mapped to `6100`. |
 | Android emulator | `http://10.0.2.2:6100/` | `10.0.2.2` is the host machine from the emulator. |
 | Physical Android device | `http://<your-PC-LAN-IP>:6100/` | Device and PC must be on the same network; allow the port through the firewall. |
@@ -239,7 +239,7 @@ data class AuthResponseDto(
     val profile: ProfileDto
 )
 
-interface AramApi {
+interface CashmanApi {
     @POST("api/auth/register")
     suspend fun register(@Body body: RegisterRequest): Response<ApiResult<AuthResponseDto>>
 
@@ -283,7 +283,7 @@ val api = Retrofit.Builder()
     .client(client)
     .addConverterFactory(GsonConverterFactory.create(gson))
     .build()
-    .create(AramApi::class.java)
+    .create(CashmanApi::class.java)
 ```
 
 Auth interceptor:
@@ -360,7 +360,7 @@ Every endpoint except these is protected:
 | Claims | `sub` (user id), `email`, `name` |
 | Default lifetime | 1,440 minutes (24 hours) |
 | Refresh token | None. When the token expires, log in again. |
-| Issuer / audience | `cashman-api` / `aram-app` (validated server-side; the client does not need them) |
+| Issuer / audience | `cashman-api` / `cashman-app` (validated server-side; the client does not need them) |
 
 A password change does **not** revoke an already issued JWT; tokens are stateless and
 remain valid until `expiresAtUtc`.
@@ -379,7 +379,7 @@ remain valid until `expiresAtUtc`.
 | --- | --- |
 | `400` | Registration profile could not be created, validation failed, or password reset token/password is invalid. |
 | `401` | Login credentials are wrong, or the bearer token is missing/expired/invalid. |
-| `409` | Login succeeded but the identity has no Aram profile. |
+| `409` | Login succeeded but the identity has no Cashman profile. |
 | `415` | A JSON body was expected but `Content-Type` was missing or not JSON. |
 
 On `401`, delete the stored token, clear user-scoped caches, and navigate to login.
@@ -633,7 +633,7 @@ Conventions used below:
 
 #### 1. POST `/api/auth/register`
 
-Creates the identity user, the Aram profile, three starter accounts (Cash default, Card,
+Creates the identity user, the Cashman profile, three starter accounts (Cash default, Card,
 Auto-pay, all at “Melli”) and a welcome notification.
 
 * Auth: Public · Success: `201` · Response DTO: `AuthResponseDto`
@@ -653,7 +653,7 @@ Example:
 ```json
 {
   "email": "sara@example.com",
-  "password": "aram2026",
+  "password": "cashman2026",
   "displayName": "Sara Ahmadi",
   "homeCurrency": "IRR"
 }
@@ -664,7 +664,7 @@ Example:
 Exchanges email/password for a JWT and the full profile.
 
 * Auth: Public · Success: `200` · Response DTO: `AuthResponseDto`
-* Errors: `401` (wrong credentials), `409` (identity without an Aram profile)
+* Errors: `401` (wrong credentials), `409` (identity without an Cashman profile)
 
 Request body — `LoginRequest`:
 
@@ -767,7 +767,7 @@ Request body — `UpdateProfileRequest`:
 
 #### 8. DELETE `/api/auth/account`
 
-Permanently deletes the account and every Aram record.
+Permanently deletes the account and every Cashman record.
 
 * Auth: Bearer · Success: `200` · Response data: `boolean` (`true`)
 * Errors: `400` (wrong confirmation/password), `404`
@@ -801,7 +801,7 @@ Downloads every transaction as CSV.
 
 * Auth: Bearer · Success: `200`
 * Content type: `text/csv; charset=utf-8`
-* `Content-Disposition: attachment; filename="aram-transactions-yyyyMMdd.csv"`
+* `Content-Disposition: attachment; filename="cashman-transactions-yyyyMMdd.csv"`
 * No `Result` envelope.
 
 CSV columns: `Date, Kind, Category, Account, Note, AmountIrr, EnteredCurrency,
@@ -1887,7 +1887,7 @@ month-level totals from the same response rather than summing the current page.
 Keep Gson model classes and fields:
 
 ```proguard
--keep class com.example.aram.api.** { *; }
+-keep class com.example.cashman.api.** { *; }
 -keepattributes Signature
 -keepattributes *Annotation*
 ```
@@ -1967,7 +1967,7 @@ The API exposes an outbox-style sync pair designed for a local database such as 
 
 ## 12. Development database and server behavior
 
-* The default connection string is `InMemory` (`AramDb`). Restarting the API erases users,
+* The default connection string is `InMemory` (`CashmanDb`). Restarting the API erases users,
   transactions, budgets, goals and notifications. Categories are re-seeded on startup.
 * Registration seeds three accounts and one welcome notification per user.
 * Local development uses the signing key from `appsettings.json`; it is development-only and
@@ -2005,7 +2005,7 @@ The API exposes an outbox-style sync pair designed for a local database such as 
 
 ```text
 cashman-api/
-  AramApi.sln
+  CashmanApi.sln
   builder.sh                     restore/build/test/publish/docker commands
   docker-compose.yml             API + Seq + Vector (API on port 6100)
   README.md                      backend and operations documentation
@@ -2023,7 +2023,7 @@ cashman-api/
       Extensions/                DI, health, metrics, service registration
       Features/                  base health/dashboard endpoints
       Infrastructure/            EF/Mongo/Redis persistence, middlewares
-    Aram.Api/                    the product microservice
+    Cashman.Api/                    the product microservice
       Contracts/                 response DTO records and sync request items
       Domain/                    entities and system category ids
       Features/                  auth, profile, categories, transactions,
@@ -2032,7 +2032,7 @@ cashman-api/
       Infrastructure/            DbContext, seeder, mapping, JWT, services,
                                  Swagger, logging
   tests/
-    Aram.Api.Tests/              integration tests and test host factory
+    Cashman.Api.Tests/              integration tests and test host factory
 ```
 
 For backend details (Docker stack, Seq/Vector, CI/CD, staging secrets), see

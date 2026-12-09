@@ -129,7 +129,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: src/Aram.Api/Dockerfile
+          file: src/Cashman.Api/Dockerfile
           push: true
           tags: |
             ${{ steps.image.outputs.name }}:staging
@@ -158,4 +158,4 @@ jobs:
             ssh-keyscan -H "$STAGING_HOST" >> "$HOME/.ssh/known_hosts"
           fi
           ssh -i "$HOME/.ssh/staging_key" -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" \
-            "cd '${STAGING_PATH:-/opt/aram}' && echo '$GHCR_TOKEN' | docker login ghcr.io -u '$GHCR_ACTOR' --password-stdin && ARAM_IMAGE='$IMAGE' docker compose pull cashman-api && ARAM_IMAGE='$IMAGE' docker compose up -d --no-build cashman-api"
+            "cd '${STAGING_PATH:-/opt/cashman}' && echo '$GHCR_TOKEN' | docker login ghcr.io -u '$GHCR_ACTOR' --password-stdin && CASHMAN_IMAGE='$IMAGE' docker compose pull cashman-api && CASHMAN_IMAGE='$IMAGE' docker compose up -d --no-build cashman-api"

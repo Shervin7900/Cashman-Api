@@ -5,9 +5,9 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
 CONFIGURATION="${CONFIGURATION:-Release}"
-SOLUTION="${SOLUTION:-AramApi.sln}"
-PROJECT="${PROJECT:-src/Aram.Api/Aram.Api.csproj}"
-TEST_PROJECT="${TEST_PROJECT:-tests/Aram.Api.Tests/Aram.Api.Tests.csproj}"
+SOLUTION="${SOLUTION:-CashmanApi.sln}"
+PROJECT="${PROJECT:-src/Cashman.Api/Cashman.Api.csproj}"
+TEST_PROJECT="${TEST_PROJECT:-tests/Cashman.Api.Tests/Cashman.Api.Tests.csproj}"
 ARTIFACTS_DIR="${ARTIFACTS_DIR:-artifacts}"
 PUBLISH_DIR="${PUBLISH_DIR:-$ARTIFACTS_DIR/publish}"
 TEST_RESULTS_DIR="${TEST_RESULTS_DIR:-$ARTIFACTS_DIR/test-results}"
@@ -85,7 +85,7 @@ cmd_publish() {
 cmd_docker() {
     require_docker
     log "Building image $IMAGE:$TAG"
-    docker build -f src/Aram.Api/Dockerfile -t "$IMAGE:$TAG" .
+    docker build -f src/Cashman.Api/Dockerfile -t "$IMAGE:$TAG" .
 }
 
 cmd_all() {

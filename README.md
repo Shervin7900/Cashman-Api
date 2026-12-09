@@ -1,8 +1,8 @@
-# Aram API
+# Cashman API
 
-Back-end microservice for the Aram personal-finance design. It is built on top of the
+Back-end microservice for the Cashman personal-finance design. It is built on top of the
 `BaseApi` project (kept as a vendored submodule under `src/BaseApi`) and implements every
-service the Aram workbench implies: accounts and auth, monthly ledger, budgets, savings
+service the Cashman workbench implies: accounts and auth, monthly ledger, budgets, savings
 goals, notification center, dashboard, settings/currency and the offline outbox sync.
 
 This document lists every endpoint with its request and response DTOs and every DTO
@@ -32,13 +32,13 @@ property (name, type, nullable or not).
 ## Quick start
 
 ```bash
-dotnet run --project src/Aram.Api           # launch profile: http://localhost:6100
+dotnet run --project src/Cashman.Api           # launch profile: http://localhost:6100
 dotnet test                                 # 5 integration tests over the InMemory database
 ```
 
 * Swagger UI: `http://localhost:6100/swagger` (Development only).
 * OpenAPI document: `http://localhost:6100/swagger/v1/swagger.json`.
-* The default configuration uses the EF InMemory provider (`AramDb`), so the app starts with
+* The default configuration uses the EF InMemory provider (`CashmanDb`), so the app starts with
   no external services. `appsettings.Production.json` switches to SQL Server, Redis and MongoDB
   via the `ConnectionStrings` section.
 
@@ -185,7 +185,7 @@ described above with the listed DTO in `data`.
 
 ### POST `/api/auth/register`
 
-Create an account and return a bearer token. Creates the identity user, the Aram profile,
+Create an account and return a bearer token. Creates the identity user, the Cashman profile,
 three starter accounts (Cash — default, Card, Auto-pay, all at "Melli") and a welcome
 notification.
 
@@ -206,7 +206,7 @@ Request body — `RegisterRequest`:
 Exchange email and password for a bearer token.
 
 * Auth: Public · Success: `200` · Data: `AuthResponseDto` · Errors: `401` (wrong
-  credentials), `409` (identity exists but has no Aram profile).
+  credentials), `409` (identity exists but has no Cashman profile).
 
 Request body — `LoginRequest`:
 
@@ -285,7 +285,7 @@ Request body — `UpdateProfileRequest`:
 
 ### DELETE `/api/auth/account`
 
-Permanently delete the account and every Aram record (transactions, budgets, goals,
+Permanently delete the account and every Cashman record (transactions, budgets, goals,
 contributions, notifications, accounts, profile, then the identity user).
 
 * Auth: Bearer · Success: `200` · Data: `bool` (`true`) · Errors: `400` (confirmation or
@@ -320,7 +320,7 @@ Download every transaction as CSV.
 
 * Auth: Bearer · Success: `200`
 * Content type: `text/csv; charset=utf-8`
-* Content-Disposition: `attachment; filename="aram-transactions-yyyyMMdd.csv"`
+* Content-Disposition: `attachment; filename="cashman-transactions-yyyyMMdd.csv"`
 * No `Result` envelope.
 
 CSV columns: `Date, Kind, Category, Account, Note, AmountIrr, EnteredCurrency,
@@ -835,7 +835,7 @@ Additional infrastructure endpoints provided by BaseApi:
 
 ## Observability: Seq and Vector
 
-Aram API emits structured logs through Serilog. Each event is a compact CLEF JSON object
+Cashman API emits structured logs through Serilog. Each event is a compact CLEF JSON object
 (`@t`, `@mt`, `@l`, plus structured properties), so the same record can go to the console, to
 Seq, or through Vector without reformatting.
 
@@ -861,13 +861,13 @@ Serilog ──► console       │
 
 | Path | Purpose |
 | --- | --- |
-| `src/Aram.Api/Infrastructure/Logging/ObservabilitySetup.cs` | Serilog configuration (console, CLEF file, Seq sinks). |
-| `src/Aram.Api/Dockerfile` | Container image used by the compose stack. |
+| `src/Cashman.Api/Infrastructure/Logging/ObservabilitySetup.cs` | Serilog configuration (console, CLEF file, Seq sinks). |
+| `src/Cashman.Api/Dockerfile` | Container image used by the compose stack. |
 | `monitoring/vector.toml` | Vector source, CLEF remap transform and Seq HTTP sink for the Docker stack. |
 | `monitoring/vector.local.toml` | Same pipeline for running Vector natively against host paths. |
-| `docker-compose.yml` | Aram API + Seq + Vector, with shared log and checkpoint volumes. |
+| `docker-compose.yml` | Cashman API + Seq + Vector, with shared log and checkpoint volumes. |
 | `vector-data/.gitkeep` | Keeps the native Vector checkpoint directory present. |
-| `src/Aram.Api/logs/cashman-api-YYYYMMDD.log` | Compact CLEF JSON, retained for 7 days (local runs). |
+| `src/Cashman.Api/logs/cashman-api-YYYYMMDD.log` | Compact CLEF JSON, retained for 7 days (local runs). |
 
 ### Run the full stack with Docker
 
@@ -878,11 +878,11 @@ docker compose up --build
 | Service | URL |
 | --- | --- |
 | Seq UI | `http://localhost:5341` |
-| Aram API / Swagger | `http://localhost:6100/swagger` |
+| Cashman API / Swagger | `http://localhost:6100/swagger` |
 | Vector API (GraphQL) | `http://localhost:8686/graphql` |
 | Vector health | `http://localhost:8686/health` |
 
-In this stack the API writes JSON logs to the shared `aram-logs` volume, Vector tails that
+In this stack the API writes JSON logs to the shared `cashman-logs` volume, Vector tails that
 volume and forwards the events to Seq. The direct Seq sink is disabled with
 `Monitoring__Seq__Enabled=false` so the same event is not ingested twice.
 
@@ -890,7 +890,7 @@ volume and forwards the events to Seq. The direct Seq sink is disabled with
 
 ```bash
 docker compose up -d seq          # Seq only; logs go directly to Seq
-dotnet run --project src/Aram.Api
+dotnet run --project src/Cashman.Api
 ```
 
 To exercise the file pipeline with a host-run API, use the native Vector binary (the compose
@@ -898,11 +898,11 @@ Vector service reads the container log volume, not the host working tree):
 
 ```bash
 docker compose up -d seq
-Monitoring__Seq__Enabled=false dotnet run --project src/Aram.Api   # terminal 1
+Monitoring__Seq__Enabled=false dotnet run --project src/Cashman.Api   # terminal 1
 vector --config monitoring/vector.local.toml                        # terminal 2
 ```
 
-`monitoring/vector.local.toml` tails `src/Aram.Api/logs` and sends to Seq on
+`monitoring/vector.local.toml` tails `src/Cashman.Api/logs` and sends to Seq on
 `http://localhost:5341`.
 
 ### Configuration
@@ -941,12 +941,12 @@ started manually with `workflow_dispatch`.
 
 | Stage | Job | Trigger | What it does |
 | --- | --- | --- | --- |
-| 1. Build | `build` | every run | Restores, builds `AramApi.sln` in `Release`, publishes the API and uploads the `cashman-api-publish` artifact. |
+| 1. Build | `build` | every run | Restores, builds `CashmanApi.sln` in `Release`, publishes the API and uploads the `cashman-api-publish` artifact. |
 | 2. Test | `test` | after `build` | Runs the xUnit suite with `builder.sh test` and uploads the TRX results. Tests gate the staging job. |
 | 3. Stage | `stage` | pushes to `main` | Builds the container image, pushes `staging` and `<commit-sha>` tags to GHCR, then optionally deploys over SSH. |
 
 The staging image is `ghcr.io/<owner>/<repository>/cashman-api` and is pulled by the staging host
-through the `ARAM_IMAGE` variable in `docker-compose.yml`.
+through the `CASHMAN_IMAGE` variable in `docker-compose.yml`.
 
 ### builder.sh
 
@@ -975,12 +975,12 @@ Create a GitHub environment named `staging`, then add these environment secrets:
 | `STAGING_USER` | for SSH deploy | SSH user. |
 | `STAGING_SSH_KEY` | for SSH deploy | Private key allowed to run Docker on the host. |
 | `STAGING_KNOWN_HOSTS` | no | Pinned `known_hosts` entry; when omitted the workflow uses `ssh-keyscan`. |
-| `STAGING_PATH` | no | Compose project directory on the host (default `/opt/aram`). |
+| `STAGING_PATH` | no | Compose project directory on the host (default `/opt/cashman`). |
 
 If the three required SSH secrets are absent, the image is still built and pushed to GHCR and the
 deploy step is skipped. The host checkout must contain the current `docker-compose.yml`; the
 deploy command runs `docker compose pull` and `docker compose up -d --no-build` for the API service
-with `ARAM_IMAGE` pointing at the commit image.
+with `CASHMAN_IMAGE` pointing at the commit image.
 
 The workflow uses `GITHUB_TOKEN` with `packages: write`; no extra registry secret is needed. Make
 sure the GHCR package allows the repository to publish it.
@@ -1003,7 +1003,7 @@ When enabled, `.github/dependabot.yml` opens weekly grouped pull requests for:
 
 * NuGet packages (minor and patch updates grouped; major updates stay separate),
 * GitHub Actions used by the workflow,
-* the .NET base image in `src/Aram.Api/Dockerfile`.
+* the .NET base image in `src/Cashman.Api/Dockerfile`.
 
 Compose services pin `latest` images (`seq`, `vector`), so there is no Docker update
 entry for the repository root — Dependabot requires a Dockerfile or Kubernetes
@@ -1428,9 +1428,9 @@ Properties use the JSON (camelCase) names. `T[]` means a JSON array.
 
 ```
 cashman-api/
-  AramApi.sln
+  CashmanApi.sln
   builder.sh            restore/build/test/publish/docker commands used by CI and locally
-  docker-compose.yml    Aram API + Seq + Vector
+  docker-compose.yml    Cashman API + Seq + Vector
   .github/
     workflows/ci-cd.yml build -> test -> staging pipeline
     workflows/dependabot-toggle.yml enable/disable Dependabot from the Actions UI
@@ -1440,24 +1440,24 @@ cashman-api/
     vector.local.toml   same pipeline for a native Vector run
   src/
     BaseApi/            vendored base back-end (identity, IdentityServer, EF, Mongo/Redis, health, metrics)
-    Aram.Api/           the microservice
+    Cashman.Api/           the microservice
       Contracts/        response DTOs shared by every slice
       Domain/           entities and system category ids
       Features/         FastEndpoints slices grouped by screen
       Infrastructure/   context, JWT, currency catalog, services, seeding, logging
       Dockerfile        production image for the compose stack
   tests/
-    Aram.Api.Tests/     WebApplicationFactory integration tests over the InMemory database
+    Cashman.Api.Tests/     WebApplicationFactory integration tests over the InMemory database
 ```
 
-* **One database, one model.** `AramDbContext` derives from BaseApi's `ApplicationDbContext`,
-  adds the Aram tables and replaces the registration so the base repositories/unit of work keep
-  working. In InMemory mode the database is called `AramDb`.
-* **Auth.** The base API's Duende pipeline has no default scheme, so Aram registers its own
-  `AramBearer` JWT scheme as the app default. Tokens carry `sub`, `email` and `name` claims.
+* **One database, one model.** `CashmanDbContext` derives from BaseApi's `ApplicationDbContext`,
+  adds the Cashman tables and replaces the registration so the base repositories/unit of work keep
+  working. In InMemory mode the database is called `CashmanDb`.
+* **Auth.** The base API's Duende pipeline has no default scheme, so Cashman registers its own
+  `CashmanBearer` JWT scheme as the app default. Tokens carry `sub`, `email` and `name` claims.
 * **Endpoints.** FastEndpoints discovers both assemblies. The base monitoring page that also
   claimed `GET /api/dashboard` is filtered out so the product dashboard owns that route.
-* **Swagger.** Every operation is described by `AramSwaggerOperationFilter`, which documents
+* **Swagger.** Every operation is described by `CashmanSwaggerOperationFilter`, which documents
   query/route parameters, request bodies and the `Result<T>` envelope, and applies the bearer
   scheme.
 * **Tests.** `dotnet test` boots the real pipeline with `WebApplicationFactory`, the InMemory

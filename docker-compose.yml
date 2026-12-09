@@ -1,19 +1,19 @@
-# Aram API observability stack.
+# Cashman API observability stack.
 #
 # Full local stack:        docker compose up --build
 # Seq only (host-run API): docker compose up -d seq
 # Seq UI:                  http://localhost:5341
 # Vector API:              http://localhost:8686
-# Aram API (container):    http://localhost:6100/swagger
+# Cashman API (container):    http://localhost:6100/swagger
 
-name: aram
+name: cashman
 
 services:
   cashman-api:
-    image: ${ARAM_IMAGE:-cashman-api:local}
+    image: ${CASHMAN_IMAGE:-cashman-api:local}
     build:
       context: .
-      dockerfile: src/Aram.Api/Dockerfile
+      dockerfile: src/Cashman.Api/Dockerfile
     container_name: cashman-api
     depends_on:
       - seq
@@ -26,17 +26,17 @@ services:
       ConnectionStrings__Mongo: InMemory
       # Vector owns the Seq path in this stack; disable the direct sink to avoid duplicates.
       Monitoring__Seq__Enabled: "false"
-      Monitoring__File__Directory: /var/log/aram
+      Monitoring__File__Directory: /var/log/cashman
       Monitoring__ConsoleJson: "true"
     ports:
       - "6100:8080"
     volumes:
-      - aram-logs:/var/log/aram
+      - cashman-logs:/var/log/cashman
     restart: unless-stopped
 
   seq:
     image: datalust/seq:latest
-    container_name: aram-seq
+    container_name: cashman-seq
     environment:
       ACCEPT_EULA: "Y"
     ports:
@@ -47,12 +47,12 @@ services:
 
   vector:
     image: timberio/vector:latest-alpine
-    container_name: aram-vector
+    container_name: cashman-vector
     depends_on:
       - seq
     volumes:
       - ./monitoring/vector.toml:/etc/vector/vector.toml:ro
-      - aram-logs:/var/log/aram:ro
+      - cashman-logs:/var/log/cashman:ro
       - vector-data:/var/lib/vector
     ports:
       - "8686:8686"
@@ -60,5 +60,5 @@ services:
 
 volumes:
   seq-data:
-  aram-logs:
+  cashman-logs:
   vector-data:

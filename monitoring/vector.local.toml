@@ -1,7 +1,7 @@
-# Vector pipeline for running Vector natively against a local Aram API.
+# Vector pipeline for running Vector natively against a local Cashman API.
 #
 # Run from the repository root after `docker compose up -d seq` and
-# `dotnet run --project src/Aram.Api`:
+# `dotnet run --project src/Cashman.Api`:
 #
 #   vector --config monitoring/vector.local.toml
 #
@@ -13,15 +13,15 @@ data_dir = "./vector-data"
 enabled = true
 address = "127.0.0.1:8686"
 
-[sources.aram_logs]
+[sources.cashman_logs]
 type = "file"
-include = ["./src/Aram.Api/logs/*.log"]
+include = ["./src/Cashman.Api/logs/*.log"]
 read_from = "beginning"
 max_line_bytes = 65536
 
-[transforms.aram_events]
+[transforms.cashman_events]
 type = "remap"
-inputs = ["aram_logs"]
+inputs = ["cashman_logs"]
 source = '''
 raw = .message
 parsed = parse_json(raw) ?? {}
@@ -44,7 +44,7 @@ parsed.ingested_by = "vector"
 
 [sinks.seq]
 type = "http"
-inputs = ["aram_events"]
+inputs = ["cashman_events"]
 uri = "http://localhost:5341/api/events/raw?clef"
 method = "post"
 encoding.codec = "json"
@@ -56,5 +56,5 @@ healthcheck.enabled = false
 
 [sinks.stdout]
 type = "console"
-inputs = ["aram_events"]
+inputs = ["cashman_events"]
 encoding.codec = "json"
