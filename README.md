@@ -843,7 +843,7 @@ Seq, or through Vector without reformatting.
                           ┌──────────────► Seq (http://localhost:5341)        direct sink (local dev)
 Serilog ──► console       │
    │                      │
-   └──► logs/aram-api-YYYYMMDD.log ──► Vector ──► Seq (CLEF over HTTP)        container stack
+   └──► logs/cashman-api-YYYYMMDD.log ──► Vector ──► Seq (CLEF over HTTP)        container stack
 ```
 
 ### What is logged
@@ -867,7 +867,7 @@ Serilog ──► console       │
 | `monitoring/vector.local.toml` | Same pipeline for running Vector natively against host paths. |
 | `docker-compose.yml` | Aram API + Seq + Vector, with shared log and checkpoint volumes. |
 | `vector-data/.gitkeep` | Keeps the native Vector checkpoint directory present. |
-| `src/Aram.Api/logs/aram-api-YYYYMMDD.log` | Compact CLEF JSON, retained for 7 days (local runs). |
+| `src/Aram.Api/logs/cashman-api-YYYYMMDD.log` | Compact CLEF JSON, retained for 7 days (local runs). |
 
 ### Run the full stack with Docker
 
@@ -941,11 +941,11 @@ started manually with `workflow_dispatch`.
 
 | Stage | Job | Trigger | What it does |
 | --- | --- | --- | --- |
-| 1. Build | `build` | every run | Restores, builds `AramApi.sln` in `Release`, publishes the API and uploads the `aram-api-publish` artifact. |
+| 1. Build | `build` | every run | Restores, builds `AramApi.sln` in `Release`, publishes the API and uploads the `cashman-api-publish` artifact. |
 | 2. Test | `test` | after `build` | Runs the xUnit suite with `builder.sh test` and uploads the TRX results. Tests gate the staging job. |
 | 3. Stage | `stage` | pushes to `main` | Builds the container image, pushes `staging` and `<commit-sha>` tags to GHCR, then optionally deploys over SSH. |
 
-The staging image is `ghcr.io/<owner>/<repository>/aram-api` and is pulled by the staging host
+The staging image is `ghcr.io/<owner>/<repository>/cashman-api` and is pulled by the staging host
 through the `ARAM_IMAGE` variable in `docker-compose.yml`.
 
 ### builder.sh
@@ -955,9 +955,9 @@ All CI commands and local workflows use the same script:
 ```bash
 bash builder.sh restore     # dotnet restore
 bash builder.sh build       # Release build
-bash builder.sh test        # tests + artifacts/test-results/aram-api.trx
+bash builder.sh test        # tests + artifacts/test-results/cashman-api.trx
 bash builder.sh publish     # artifacts/publish
-bash builder.sh docker      # aram-api:<short-sha>
+bash builder.sh docker      # cashman-api:<short-sha>
 bash builder.sh all         # restore + build + test + publish
 bash builder.sh clean       # clean build outputs and artifacts
 ```
@@ -1427,7 +1427,7 @@ Properties use the JSON (camelCase) names. `T[]` means a JSON array.
 ## Layout and implementation notes
 
 ```
-aram-api/
+cashman-api/
   AramApi.sln
   builder.sh            restore/build/test/publish/docker commands used by CI and locally
   docker-compose.yml    Aram API + Seq + Vector

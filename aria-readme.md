@@ -137,7 +137,7 @@ All user-owned rows are scoped by the `sub` claim of the JWT. The client never s
 | Serilog + Seq | Structured request/application logs. Seq UI is available at `http://localhost:5341` in the local stack. |
 | Vector | Tails the API log volume and forwards CLEF events to Seq in Docker Compose. Vector API is on `http://localhost:8686`. |
 | OpenTelemetry metrics | Prometheus text exposition at `GET /metrics`. |
-| Docker Compose | Runs `aram-api`, `seq` and `vector`; the API is exposed on `6100`. |
+| Docker Compose | Runs `cashman-api`, `seq` and `vector`; the API is exposed on `6100`. |
 | `Dockerfile` | Builds the API on the .NET 10 SDK image and runs it on the ASP.NET 10 runtime image on port `8080`. |
 | `builder.sh` | Developer/CI helper for `restore`, `build`, `test`, `publish`, `docker` and `all`. |
 | `ci-cd.yml` | GitHub Actions pipeline: build -> test -> stage. Staging publishes a GHCR image only for pushes to `main`. |
@@ -360,7 +360,7 @@ Every endpoint except these is protected:
 | Claims | `sub` (user id), `email`, `name` |
 | Default lifetime | 1,440 minutes (24 hours) |
 | Refresh token | None. When the token expires, log in again. |
-| Issuer / audience | `aram-api` / `aram-app` (validated server-side; the client does not need them) |
+| Issuer / audience | `cashman-api` / `aram-app` (validated server-side; the client does not need them) |
 
 A password change does **not** revoke an already issued JWT; tokens are stateless and
 remain valid until `expiresAtUtc`.
@@ -2004,7 +2004,7 @@ The API exposes an outbox-style sync pair designed for a local database such as 
 ## 14. Repository layout
 
 ```text
-aram-api/
+cashman-api/
   AramApi.sln
   builder.sh                     restore/build/test/publish/docker commands
   docker-compose.yml             API + Seq + Vector (API on port 6100)

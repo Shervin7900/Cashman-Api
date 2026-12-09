@@ -8,7 +8,7 @@ namespace Aram.Api.Infrastructure.Security;
 
 public sealed class JwtOptions
 {
-    public string Issuer { get; set; } = "aram-api";
+    public string Issuer { get; set; } = "cashman-api";
     public string Audience { get; set; } = "aram-app";
     public string Key { get; set; } = string.Empty;
     public int ExpiryMinutes { get; set; } = 1440;

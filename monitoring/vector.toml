@@ -1,4 +1,4 @@
-# Vector pipeline for the Docker Compose stack (aram-api + seq + vector).
+# Vector pipeline for the Docker Compose stack (cashman-api + seq + vector).
 #
 # Mounted into the vector container as /etc/vector/vector.toml. The API writes
 # compact CLEF JSON to the shared aram-logs volume; Vector tails it and posts
@@ -36,7 +36,7 @@ if !exists(parsed."@m") && !exists(parsed."@mt") {
 if !exists(parsed."@l") {
   parsed."@l" = "Information"
 }
-parsed.application = "aram-api"
+parsed.application = "cashman-api"
 parsed.ingested_by = "vector"
 . = parsed
 '''

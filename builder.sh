@@ -11,7 +11,7 @@ TEST_PROJECT="${TEST_PROJECT:-tests/Aram.Api.Tests/Aram.Api.Tests.csproj}"
 ARTIFACTS_DIR="${ARTIFACTS_DIR:-artifacts}"
 PUBLISH_DIR="${PUBLISH_DIR:-$ARTIFACTS_DIR/publish}"
 TEST_RESULTS_DIR="${TEST_RESULTS_DIR:-$ARTIFACTS_DIR/test-results}"
-IMAGE="${IMAGE:-aram-api}"
+IMAGE="${IMAGE:-cashman-api}"
 TAG="${TAG:-$(git rev-parse --short HEAD 2>/dev/null || echo local)}"
 
 log() {
@@ -49,7 +49,7 @@ Environment overrides:
   CONFIGURATION (default: Release)
   SOLUTION, PROJECT, TEST_PROJECT
   ARTIFACTS_DIR, PUBLISH_DIR, TEST_RESULTS_DIR
-  IMAGE (default: aram-api), TAG (default: short git SHA or "local")
+  IMAGE (default: cashman-api), TAG (default: short git SHA or "local")
 EOF
 }
 
@@ -72,7 +72,7 @@ cmd_test() {
     dotnet test "$TEST_PROJECT" \
         -c "$CONFIGURATION" \
         --no-restore \
-        --logger "trx;LogFileName=aram-api.trx" \
+        --logger "trx;LogFileName=cashman-api.trx" \
         --results-directory "$TEST_RESULTS_DIR"
 }
 

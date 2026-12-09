@@ -74,7 +74,7 @@ public static class AramServiceCollectionExtensions
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidIssuer = configuration["Jwt:Issuer"] ?? "aram-api",
+                    ValidIssuer = configuration["Jwt:Issuer"] ?? "cashman-api",
                     ValidateAudience = true,
                     ValidAudience = configuration["Jwt:Audience"] ?? "aram-app",
                     ValidateIssuerSigningKey = true,

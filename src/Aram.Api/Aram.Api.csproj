@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Aram.Api</RootNamespace>
     <AssemblyName>Aram.Api</AssemblyName>
-    <UserSecretsId>aram-api-7c1e4b0a</UserSecretsId>
+    <UserSecretsId>cashman-api-7c1e4b0a</UserSecretsId>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>

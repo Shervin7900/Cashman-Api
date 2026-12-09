@@ -54,7 +54,7 @@ jobs:
       - name: Upload publish artifact
         uses: actions/upload-artifact@v4
         with:
-          name: aram-api-publish
+          name: cashman-api-publish
           path: artifacts/publish
           retention-days: 7
 
@@ -113,7 +113,7 @@ jobs:
 
       - name: Resolve image name
         id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}/aram-api" >> "$GITHUB_OUTPUT"
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}/cashman-api" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -158,4 +158,4 @@ jobs:
             ssh-keyscan -H "$STAGING_HOST" >> "$HOME/.ssh/known_hosts"
           fi
           ssh -i "$HOME/.ssh/staging_key" -o StrictHostKeyChecking=yes "$STAGING_USER@$STAGING_HOST" \
-            "cd '${STAGING_PATH:-/opt/aram}' && echo '$GHCR_TOKEN' | docker login ghcr.io -u '$GHCR_ACTOR' --password-stdin && ARAM_IMAGE='$IMAGE' docker compose pull aram-api && ARAM_IMAGE='$IMAGE' docker compose up -d --no-build aram-api"
+            "cd '${STAGING_PATH:-/opt/aram}' && echo '$GHCR_TOKEN' | docker login ghcr.io -u '$GHCR_ACTOR' --password-stdin && ARAM_IMAGE='$IMAGE' docker compose pull cashman-api && ARAM_IMAGE='$IMAGE' docker compose up -d --no-build cashman-api"

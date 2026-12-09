@@ -37,7 +37,7 @@ if !exists(parsed."@m") && !exists(parsed."@mt") {
 if !exists(parsed."@l") {
   parsed."@l" = "Information"
 }
-parsed.application = "aram-api"
+parsed.application = "cashman-api"
 parsed.ingested_by = "vector"
 . = parsed
 '''

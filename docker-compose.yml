@@ -9,12 +9,12 @@
 name: aram
 
 services:
-  aram-api:
-    image: ${ARAM_IMAGE:-aram-api:local}
+  cashman-api:
+    image: ${ARAM_IMAGE:-cashman-api:local}
     build:
       context: .
       dockerfile: src/Aram.Api/Dockerfile
-    container_name: aram-api
+    container_name: cashman-api
     depends_on:
       - seq
       - vector

@@ -31,7 +31,7 @@ public static class ObservabilitySetup
                 .ReadFrom.Configuration(context.Configuration)
                 .ReadFrom.Services(services)
                 .Enrich.FromLogContext()
-                .Enrich.WithProperty("Application", "aram-api")
+                .Enrich.WithProperty("Application", "cashman-api")
                 .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName)
                 .Enrich.WithProperty("Host", System.Environment.MachineName);
 
@@ -50,7 +50,7 @@ public static class ObservabilitySetup
                 Directory.CreateDirectory(logDirectory);
                 logger.WriteTo.File(
                     new CompactJsonFormatter(),
-                    Path.Combine(logDirectory, "aram-api-.log"),
+                    Path.Combine(logDirectory, "cashman-api-.log"),
                     restrictedToMinimumLevel: LogEventLevel.Information,
                     rollingInterval: RollingInterval.Day,
                     retainedFileCountLimit: 7,
