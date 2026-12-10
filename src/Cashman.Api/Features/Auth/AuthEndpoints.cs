@@ -181,7 +181,7 @@ public sealed class RegisterEndpoint(
                 "- `displayName` - shown on the dashboard; initials are derived from it.\n" +
                 "- `homeCurrency` - optional IRR, USD, EUR, AED or TRY; defaults to IRR.\n\n" +
                 "**Errors**\n" +
-                "- `400` - validation failed or the password policy rejected the value (details in `errors`).")
+                "- `400` - `validation.failed` / field errors (`error.fieldErrors`).")
             .Accepts<RegisterRequest>("application/json")
             .Produces<Result<AuthResponseDto>>(201)
             .Produces<Result>(400));
@@ -262,8 +262,8 @@ public sealed class LoginEndpoint(
                 "the dashboard with a single call. Send the token as `Authorization: Bearer <token>` on " +
                 "every other endpoint.\n\n" +
                 "**Errors**\n" +
-                "- `401` - email or password is wrong.\n" +
-                "- `409` - the identity exists but has no Cashman profile (re-register or contact support).")
+                "- `401` - `auth.invalid_credentials`.\n" +
+                "- `409` - `auth.profile_missing`.")
             .Accepts<LoginRequest>("application/json")
             .Produces<Result<AuthResponseDto>>(200)
             .Produces<Result>(401)
@@ -392,7 +392,7 @@ public sealed class ChangePasswordEndpoint(UserManager<ApplicationUser> users)
                 "Changes the password of the signed-in user. The current password must be supplied.\n\n" +
                 "**Errors**\n" +
                 "- `400` - current password is wrong or the new one fails the policy.\n" +
-                "- `404` - the user no longer exists.")
+                "- `404` - `auth.user_not_found`.")
             .Accepts<ChangePasswordRequest>("application/json")
             .Produces<Result<bool>>(200)
             .Produces<Result>(400)
@@ -524,7 +524,7 @@ public sealed class DeleteAccountEndpoint(
                 "- `password` - optional; verified when supplied.\n\n" +
                 "**Errors**\n" +
                 "- `400` - wrong confirmation or password.\n" +
-                "- `404` - the user no longer exists.")
+                "- `404` - `auth.user_not_found`.")
             .Accepts<DeleteAccountRequest>("application/json")
             .Produces<Result<bool>>(200)
             .Produces<Result>(400)

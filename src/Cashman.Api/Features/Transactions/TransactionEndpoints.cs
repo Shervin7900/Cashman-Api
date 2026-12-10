@@ -451,7 +451,7 @@ public sealed class DeleteTransactionEndpoint(CashmanDbContext db)
             .WithDescription(
                 "Deletes one of your transactions by route id. Budget notifications already raised are " +
                 "left intact.\n\n" +
-                "**Errors** - `404` when the transaction does not belong to you.")
+                "**Errors** - `404` `transaction.not_found` when the transaction does not belong to you.")
             .Produces<Result<bool>>(200)
             .Produces<Result>(404));
     }

@@ -391,97 +391,100 @@ There is no logout endpoint; local logout means discarding the token.
 
 ### Success envelope
 
-Every JSON endpoint except CSV export and health returns:
+Every JSON endpoint (except `GET /api/profile/export` CSV and `GET /api/health` bare health payload) returns the same `Result<T>` envelope. On success the payload is in `data` and `error` is `null`; `meta` is always present.
 
 ```json
 {
   "isSuccess": true,
-  "message": "Transaction saved.",
+  "message": "",
   "errors": [],
-  "data": { }
+  "data": { },
+  "error": null,
+  "meta": { "requestId": "...", "traceId": "...", "spanId": "...", "serverTime": "2026-12-10T10:00:00Z", "apiVersion": "1" }
 }
 ```
 
 | No. | Property | Type | Nullable | Notes |
 | --- | --- | --- | --- | --- |
-| 1 | `isSuccess` | `boolean` | No | `false` on domain failures. |
-| 2 | `message` | `string` | No | Human-readable outcome; may be empty. |
-| 3 | `errors` | `string[]` | No | Failure reasons; empty on success. |
-| 4 | `data` | `T` | Yes | Payload; `null` when `isSuccess` is `false`. |
+| 1 | `isSuccess` | `boolean` | No | `true` on success, `false` on failure. |
+| 2 | `message` | `string` | No | Human-readable (legacy mirror of `error.message` on failure; may be empty on success). |
+| 3 | `errors` | `string[]` | No | Legacy mirror (empty on success). Prefer `error`. |
+| 4 | `data` | `T` | Yes | Payload; `null` on failure. |
+| 5 | `error` | `object` | Yes | `null` on success; structured error on failure (`code`, `category`, `message`, `retryable`, `fieldErrors`, `details`, `retryAfterSeconds`, `docsUrl`). |
+| 6 | `meta` | `object` | No | Always present (`requestId`, `traceId`, `spanId`, `serverTime`, `apiVersion`). `X-Request-Id` matches `meta.requestId`. |
 
-HTTP status still matters: `201` for created resources, `200` for reads/updates,
-`400/401/404/409` for failures. Always check both `response.isSuccessful` and the envelope.
+HTTP status still matters (`201` created, `200` success, `4xx/5xx` failures). Check both HTTP status and the envelope.
 
 ### Domain failure example
 
 ```json
 {
   "isSuccess": false,
-  "message": "",
+  "message": "Transaction not found.",
   "errors": ["Transaction not found."],
-  "data": null
+  "data": null,
+  "error": { "code": "transaction.not_found", "category": "not_found", "message": "Transaction not found.", "retryable": false, "retryAfterSeconds": null, "fieldErrors": [], "details": null, "docsUrl": null },
+  "meta": { "requestId": "...", "traceId": "...", "spanId": "...", "serverTime": "2026-12-10T10:00:00Z", "apiVersion": "1" }
 }
 ```
 
 ### Validation failure shape
 
-FastEndpoints/FluentValidation returns `400` with a different shape:
+Validation failures use the same envelope (`error.code = "validation.failed"`) with per-field issues in `error.fieldErrors` (use this for field highlighting; do not parse `message`). `message`/`errors[]` are legacy mirrors.
 
 ```json
 {
-  "statusCode": 400,
-  "message": "One or more errors occurred!",
-  "errors": {
-    "email": ["'email' is not a valid email address."],
-    "password": ["Use at least 8 characters."]
-  }
+  "isSuccess": false,
+  "message": "One or more validation errors occurred.",
+  "errors": ["Use at least 8 characters."],
+  "data": null,
+  "error": { "code": "validation.failed", "category": "validation", "message": "One or more validation errors occurred.", "retryable": false, "fieldErrors": [{ "field": "password", "code": "validation.too_short", "message": "Use at least 8 characters." }], "details": null },
+  "meta": { "requestId": "...", "traceId": "...", "serverTime": "2026-12-10T10:00:00Z", "apiVersion": "1" }
 }
 ```
-
-The `errors` property is an object (field -> array of messages), not a string array. Handle
-both shapes in the client.
 
 ### Status codes
 
 | Status | Body | When |
 | --- | --- | --- |
-| `400` | Envelope or validation object | Invalid month/kind/scope, wrong confirmation/password, password policy, income category for a budget, invalid reset token. |
-| `401` | Envelope | Missing/expired/invalid bearer token; wrong login credentials. |
-| `404` | Envelope | Resource does not belong to the signed-in user, unknown category, missing profile/user. |
-| `409` | Envelope | Identity without a profile; duplicate budget for a category. |
-| `415` | — | JSON body missing or wrong `Content-Type`. |
-| `500` | Envelope | Unhandled server error (`An internal server error occurred.`). |
+| `200` | Envelope | Success (`isSuccess:true`, `error:null`, payload in `data`). |
+| `201` | Envelope | Resource created. |
+| `400` | Envelope | Validation/domain bad request (`validation.failed`, `request.invalid_month`, etc.). |
+| `401` | Envelope | Missing/expired/invalid token (`auth.token_invalid`) or bad login (`auth.invalid_credentials`). |
+| `404` | Envelope | Not found (`*.not_found` / `request.route_not_found`). |
+| `409` | Envelope | Conflict (`budget.duplicate_category`, `auth.profile_missing`). |
+| `415` | Envelope | Unsupported media type (`request.unsupported_media_type`). |
+| `500` | Envelope | Unexpected server error (`server.internal`, retryable); correlate via `meta.requestId/traceId`. |
 | `503` | Health payload | The health endpoint when a dependency is unhealthy. |
 
-### Recommended Kotlin handling
+### Recommended Kotlin client handling
 
 ```kotlin
 sealed interface ApiOutcome<out T> {
-    data class Success<T>(val data: T, val message: String) : ApiOutcome<T>
-    data class Failure(val status: Int, val messages: List<String>) : ApiOutcome<Nothing>
-    data object Unauthorized : ApiOutcome<Nothing>
+    data class Success<T>(val data: T, val meta: MetaDto?) : ApiOutcome<T>
+    data class Failure(val status: Int, val code: String?, val message: String, val fieldErrors: List<FieldErrorDto> = emptyList()) : ApiOutcome<Nothing>
 }
 
 suspend fun <T> call(block: suspend () -> Response<ApiResult<T>>): ApiOutcome<T> {
     val response = block()
-    if (response.code() == 401) return ApiOutcome.Unauthorized
-
     val body = response.body()
     if (response.isSuccessful && body?.isSuccess == true && body.data != null) {
-        return ApiOutcome.Success(body.data, body.message)
+        return ApiOutcome.Success(body.data, body.meta)
     }
-
+    val err = body?.error
     return ApiOutcome.Failure(
         status = response.code(),
-        messages = body?.errors.orEmpty().ifEmpty { listOf("HTTP ${response.code()}") }
+        code = err?.code,
+        message = err?.message ?: body?.message?.takeIf { it.isNotBlank() } ?: "Request failed",
+        fieldErrors = err?.fieldErrors.orEmpty()
     )
 }
 ```
 
-For validation failures, parse `errorBody()` with the `{ statusCode, message, errors: Map<String, List<String>> }`
-shape before falling back to a generic message.
+- Branch on `error.code` (stable), not on `message`.
+- Use `error.fieldErrors` for field highlighting (`field`, `code`, `message`).
+- `meta.requestId`/`traceId` can be logged/shown for support. On `401` + `auth.token_invalid`, clear the token and re-authenticate.
 
----
 
 ## 6. Domain values the UI must handle
 

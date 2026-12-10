@@ -34,7 +34,7 @@ public sealed class ListNotificationsEndpoint(CashmanDbContext db)
                 "first. The `unreadCount` always counts every unread notification, regardless of scope.\n\n" +
                 "**Query parameters**\n" +
                 "- `scope` - `all` (default) or `unread`.\n\n" +
-                "**Errors** - `400` when the scope is neither all nor unread.")
+                "**Errors** - `400` `notification.scope_invalid` when scope is neither `all` nor `unread`.")
             .Produces<Result<NotificationListDto>>(200)
             .Produces<Result>(400));
     }

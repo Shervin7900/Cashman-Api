@@ -61,45 +61,61 @@ Every endpoint except the four auth endpoints (`register`, `login`, `forgot-pass
 Authorization: Bearer <token returned by /api/auth/register or /api/auth/login>
 ```
 
-A missing or invalid token returns `401` with a `Result` envelope.
+A missing/invalid/expired token returns `401` with an enveloped error (`error.code = auth.token_invalid`). Wrong login credentials return `401` with `error.code = auth.invalid_credentials`.
 
 ### Response envelope
 
-JSON endpoints are declared as `Result<T>` and serialize as:
+Every JSON `/api/*` endpoint returns the same envelope (except `GET /api/profile/export` = raw `text/csv`, and `GET /api/health` = bare health payload).
 
+**Success (2xx, payload in `data`, `error` is `null`):**
 ```json
 {
   "isSuccess": true,
-  "message": "Transaction saved.",
+  "message": "",
   "errors": [],
-  "data": { }
+  "data": { },
+  "error": null,
+  "meta": { "requestId": "...", "traceId": "...", "spanId": "...", "serverTime": "2026-12-10T10:00:00Z", "apiVersion": "1" }
+}
+```
+
+**Failure (non-2xx, `data` is `null`, structured `error`):**
+```json
+{
+  "isSuccess": false,
+  "message": "Transaction not found.",
+  "errors": ["Transaction not found."],
+  "data": null,
+  "error": { "code": "transaction.not_found", "category": "not_found", "message": "Transaction not found.", "retryable": false, "retryAfterSeconds": null, "fieldErrors": [], "details": null, "docsUrl": null },
+  "meta": { "requestId": "...", "traceId": "...", "spanId": "...", "serverTime": "2026-12-10T10:00:00Z", "apiVersion": "1" }
 }
 ```
 
 | No. | Property | Type | Nullable | Notes |
 | --- | --- | --- | --- | --- |
-| 1 | `isSuccess` | `boolean` | No | `false` on domain failures. |
-| 2 | `message` | `string` | No | Human-readable outcome; empty when there is none. |
-| 3 | `errors` | `string[]` | No | Failure reasons; empty array on success. |
-| 4 | `data` | `T` | Yes | Result payload; `null` when `isSuccess` is `false`. |
+| 1 | `isSuccess` | `boolean` | No | `true` on success, `false` on failure. |
+| 2 | `message` | `string` | No | Human-readable (legacy mirror of `error.message` on failure; empty on success). |
+| 3 | `errors` | `string[]` | No | Legacy mirror (empty on success). Prefer `error`. |
+| 4 | `data` | `T` | Yes | Success payload; `null` on failure. |
+| 5 | `error` | `object` | Yes | `null` on success; structured error on failure (`code`, `category`, `message`, `retryable`, `fieldErrors`, `details`, `retryAfterSeconds`, `docsUrl`). |
+| 6 | `meta` | `object` | No | Always present (`requestId`, `traceId`, `spanId`, `serverTime`, `apiVersion`). `X-Request-Id` matches `meta.requestId`. |
 
-`GET /api/profile/export` is the only endpoint that does not use the envelope: it returns a
-raw `text/csv` file. `GET /api/health` returns a bare `HealthCheckResponse`.
+### Validation / error failures
 
-### Validation failures
-
-FastEndpoints request validation (FluentValidation) returns `400` in this shape, not the
-`Result` envelope:
+Validation and domain/framework failures use the same envelope (`isSuccess:false`, `data:null`, `error` set). Validation failures return `error.code="validation.failed"` with per-field issues in `error.fieldErrors` (`field`, `code`, `message`); `message`/`errors[]` are legacy mirrors.
 
 ```json
 {
-  "statusCode": 400,
-  "message": "One or more errors occurred!",
-  "errors": { "email": ["'email' is not a valid email address."] }
+  "isSuccess": false,
+  "message": "One or more validation errors occurred.",
+  "errors": ["Use at least 8 characters."],
+  "data": null,
+  "error": { "code": "validation.failed", "category": "validation", "message": "One or more validation errors occurred.", "retryable": false, "fieldErrors": [{ "field": "password", "code": "validation.too_short", "message": "Use at least 8 characters." }], "details": null },
+  "meta": { "requestId": "...", "traceId": "...", "serverTime": "2026-12-10T10:00:00Z", "apiVersion": "1" }
 }
 ```
 
-Domain failures (`400/401/404/409`) use the `Result` envelope with the reason in `errors`.
+Error codes are stable/machine-readable (e.g. `auth.invalid_credentials`, `auth.token_invalid`, `profile.not_found`, `category.unknown`, `budget.duplicate_category`, `request.invalid_month`, `server.internal`). HTTP status remains the transport authority.
 
 ### Supported values
 
@@ -1416,13 +1432,16 @@ Properties use the JSON (camelCase) names. `T[]` means a JSON array.
 
 ## Error responses
 
-| Status | Body | When |
+All error responses use the same envelope (`isSuccess:false`, `data:null`, structured `error`, `meta` present). `error.code` is stable/machine-readable; `message`/`errors[]` are legacy mirrors.
+
+| Status | `error.code` examples | When |
 | --- | --- | --- |
-| `400` | Result envelope **or** validation object | Invalid input, invalid month/kind/scope, wrong confirmation/password, password policy rejection, income category for a budget, invalid reset token. |
-| `401` | Result envelope | Missing, expired or invalid bearer token; wrong login credentials. |
-| `404` | Result envelope | The resource does not belong to the signed-in user, unknown category, missing profile, missing user. |
-| `409` | Result envelope | Login identity without a profile; duplicate budget for a category. |
-| `415` | — | A JSON body was expected but the request had no/mismatched `Content-Type`. |
+| `400` | `validation.failed`, `request.invalid_month`, `transaction.kind_invalid`, `category.unknown`/`category.kind_mismatch`, `category.kind_invalid`, `notification.scope_invalid`/`id_invalid`, `auth.reset_token_invalid`, `auth.delete_confirmation_invalid`, `auth.password_incorrect` | Invalid input/validation, invalid month/kind/scope, wrong confirmation/password, invalid reset token. |
+| `401` | `auth.invalid_credentials`, `auth.token_invalid` | Wrong login credentials, or missing/expired/invalid bearer token. |
+| `404` | `profile.not_found`, `transaction.not_found`, `budget.not_found`/`budget.category_not_found`, `goal.not_found`, `notification.not_found`, `auth.user_not_found`, `request.route_not_found` | Missing resource/route for the signed-in user. |
+| `409` | `budget.duplicate_category`, `auth.profile_missing` | Duplicate budget for a category; identity without a profile. |
+| `415` | `request.unsupported_media_type` | JSON body expected but content type missing/mismatched. |
+| `500` | `server.internal` | Unexpected server error (retryable). |
 
 ## Layout and implementation notes
 

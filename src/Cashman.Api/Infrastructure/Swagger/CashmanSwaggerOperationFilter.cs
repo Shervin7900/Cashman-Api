@@ -92,17 +92,21 @@ public sealed class CashmanSwaggerOperationFilter : IOperationFilter
             else if (successSummary is not null)
                 okResponse.Description = $"Success. Result envelope whose `data` is {successSummary}";
             else
-                okResponse.Description = "Success. Result envelope: { isSuccess, message, errors, data }.";
+                okResponse.Description = "Success. Result envelope: { isSuccess, message, errors, data, error, meta } (error is null on success).";
         }
 
         var descriptions = new Dictionary<string, string>
         {
-            ["201"] = "Created. Result envelope with the new resource in `data`.",
-            ["400"] = "Invalid input; `errors` lists the reasons. Validation failures also include FastEndpoints field errors.",
-            ["401"] = "Missing or invalid bearer token.",
-            ["403"] = "The token is valid but not allowed to touch this resource.",
-            ["404"] = "The resource does not exist for this user.",
-            ["409"] = "The request conflicts with existing data (for example a duplicate budget for a category)."
+            ["201"] = "Created. Result envelope with the new resource in `data` (`error` is null, `meta` included).",
+            ["400"] = "Invalid request. Enveloped failure (`isSuccess:false`, `data:null`) with structured `error` (code/category/message/retryable/fieldErrors/details) and `meta`. Validation failures use `error.code=validation.failed` with `error.fieldErrors`; `message`/`errors[]` are legacy mirrors.",
+            ["401"] = "Unauthorized. Enveloped failure (`auth.token_invalid` for missing/expired token, or `auth.invalid_credentials` for login). Includes `meta`.",
+            ["403"] = "Forbidden. Enveloped failure (`authorization.forbidden`).",
+            ["404"] = "Not found. Enveloped failure (resource/route-specific `*.not_found` / `request.route_not_found`).",
+            ["409"] = "Conflict. Enveloped failure (e.g. `budget.duplicate_category`, `auth.profile_missing`).",
+            ["413"] = "Payload too large. Enveloped failure (`request.payload_too_large`).",
+            ["415"] = "Unsupported media type. Enveloped failure (`request.unsupported_media_type`).",
+            ["429"] = "Rate limited. Enveloped failure (`request.rate_limited`, retryable) when emitted.",
+            ["500"] = "Server error. Enveloped failure (`server.internal`, retryable) with `meta.requestId/traceId` for correlation."
         };
 
         foreach (var (status, text) in descriptions)

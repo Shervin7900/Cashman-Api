@@ -76,7 +76,7 @@ public sealed class ExportTransactionsEndpoint(CashmanDbContext db) : EndpointWi
                 "`cashman-transactions-<yyyyMMdd>.csv`.\n\n" +
                 "**Columns** - `Date, Kind, Category, Account, Note, AmountIrr, EnteredCurrency, " +
                 "EnteredAmount, FxRate`.\n\n" +
-                "The response is the raw file, not the JSON envelope.")
+                "The response is the raw file (no JSON envelope). All other JSON endpoints return the standard Result envelope (`data`/`error`/`meta`).")
             .Produces(200, contentType: "text/csv"));
     }
 
