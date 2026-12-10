@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Security.Claims;
 using System.Text.Json;
 using BaseApi.Domain.Common;
@@ -114,7 +114,8 @@ try
                 }
             }
             rsp.ContentType = contentType;
-            return JsonSerializer.SerializeAsync(rsp.Body, dto, jsonCtx.Options, ct);
+            var options = jsonCtx?.Options ?? c.Serializer.Options;
+            return JsonSerializer.SerializeAsync(rsp.Body, dto, dto?.GetType() ?? typeof(object), options, ct);
         };
     });
 
