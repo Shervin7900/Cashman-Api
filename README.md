@@ -39,8 +39,9 @@ dotnet test                                 # 5 integration tests over the InMem
 * Swagger UI: `http://localhost:6100/swagger` (Development only).
 * OpenAPI document: `http://localhost:6100/swagger/v1/swagger.json`.
 * The default configuration uses the EF InMemory provider (`CashmanDb`), so the app starts with
-  no external services. `appsettings.Production.json` switches to SQL Server, Redis and MongoDB
-  via the `ConnectionStrings` section.
+  no external services, including when run as a container in Production. Data is lost when the
+  process restarts. Configure `ConnectionStrings__DefaultConnection`, `ConnectionStrings__Redis`
+  and `ConnectionStrings__Mongo` to use external services in a persistent deployment.
 
 ## API conventions
 
@@ -959,9 +960,9 @@ started manually with `workflow_dispatch`.
 | --- | --- | --- | --- |
 | 1. Build | `build` | every run | Restores, builds `CashmanApi.sln` in `Release`, publishes the API and uploads the `cashman-api-publish` artifact. |
 | 2. Test | `test` | after `build` | Runs the xUnit suite with `builder.sh test` and uploads the TRX results. Tests gate the staging job. |
-| 3. Stage | `stage` | pushes to `main` | Builds the container image, pushes `staging` and `<commit-sha>` tags to GHCR, then optionally deploys over SSH. |
+| 3. Stage | `stage` | pushes to `main` | Builds the container image, pushes `latest`, `staging` and `<commit-sha>` tags to GHCR, then optionally deploys over SSH. |
 
-The staging image is `ghcr.io/<owner>/<repository>/cashman-api` and is pulled by the staging host
+The image is `ghcr.io/<owner>/<repository>` and is pulled by the staging host
 through the `CASHMAN_IMAGE` variable in `docker-compose.yml`.
 
 ### builder.sh
