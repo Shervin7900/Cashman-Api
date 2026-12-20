@@ -36,7 +36,7 @@ dotnet run --project src/Cashman.Api           # launch profile: http://localhos
 dotnet test                                 # 5 integration tests over the InMemory database
 ```
 
-* Swagger UI: `http://localhost:6100/swagger` (Development only).
+* Swagger UI: `http://localhost:6100/swagger` (available in all environments).
 * OpenAPI document: `http://localhost:6100/swagger/v1/swagger.json`.
 * The default configuration uses the EF InMemory provider (`CashmanDb`), so the app starts with
   no external services, including when run as a container in Production. Data is lost when the

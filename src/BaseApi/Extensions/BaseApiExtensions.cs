@@ -48,16 +48,13 @@ public static class BaseApiExtensions
 
     public static IApplicationBuilder UseBaseInfrastructure(this WebApplication app, string apiName = "Base API", string apiTitle = "Base API - API & Dashboards", Action<FastEndpoints.Config>? configureEndpoints = null)
     {
-        if (app.Environment.IsDevelopment())
+        app.UseSwagger();
+        app.UseSwaggerUI(options =>
         {
-            app.UseSwagger();
-            app.UseSwaggerUI(options =>
-            {
-                options.SwaggerEndpoint("/swagger/v1/swagger.json", $"{apiName} v1");
-                options.RoutePrefix = "swagger";
-                options.DocumentTitle = apiTitle;
-            });
-        }
+            options.SwaggerEndpoint("/swagger/v1/swagger.json", $"{apiName} v1");
+            options.RoutePrefix = "swagger";
+            options.DocumentTitle = apiTitle;
+        });
 
         app.UseCors("DefaultCors");
         app.UseResponseCompression();
